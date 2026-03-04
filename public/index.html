@@ -475,27 +475,6 @@
       setTimeout(() => setStatus('Ready', 'green', true), 3000);
     }
 
-    // ── peer list ───────────────────────────────────
-    function renderPeers(peers) {
-      const list  = $('peerList');
-      const empty = $('noPeers');
-      const head  = $('sectionHead');
-      list.innerHTML = '';
-      empty.style.display = peers.length ? 'none' : '';
-      head.style.display  = peers.length ? '' : 'none';
-      peers.forEach(p => {
-        const c  = pickColor(p.name);
-        const li = document.createElement('li');
-        li.className = 'peer';
-        li.innerHTML =
-          `<div class="peer-av" style="background:${c}18;color:${c}">${esc(p.name[0].toUpperCase())}</div>` +
-          `<span class="peer-name">${esc(p.name)}</span>` +
-          `<button class="call-btn">Call</button>`;
-        li.querySelector('.call-btn').addEventListener('click', () => startCall(p.id, p.name));
-        list.appendChild(li);
-      });
-    }
-
     // ── secure-context guard ────────────────────────
     if (!window.isSecureContext) {
       setStatus('Needs HTTPS', 'orange');
@@ -506,6 +485,27 @@
       const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
       const socket  = new WebSocket(wsProto + '//' + location.host);
       const send    = obj => socket.send(JSON.stringify(obj));
+
+      // ── peer list ───────────────────────────────────
+      function renderPeers(peers) {
+        const list  = $('peerList');
+        const empty = $('noPeers');
+        const head  = $('sectionHead');
+        list.innerHTML = '';
+        empty.style.display = peers.length ? 'none' : '';
+        head.style.display  = peers.length ? '' : 'none';
+        peers.forEach(p => {
+          const c  = pickColor(p.name);
+          const li = document.createElement('li');
+          li.className = 'peer';
+          li.innerHTML =
+            `<div class="peer-av" style="background:${c}18;color:${c}">${esc(p.name[0].toUpperCase())}</div>` +
+            `<span class="peer-name">${esc(p.name)}</span>` +
+            `<button class="call-btn">Call</button>`;
+          li.querySelector('.call-btn').addEventListener('click', () => startCall(p.id, p.name));
+          list.appendChild(li);
+        });
+      }
 
       socket.onopen  = () => { send({ type:'join', name: myName }); setStatus('Ready', 'green', true); };
       socket.onerror = () => setStatus('Server unreachable', 'red');
