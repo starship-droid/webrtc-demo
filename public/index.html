@@ -311,7 +311,7 @@
 
     <header>
       <p class="wordmark">walkie<span>.</span></p>
-      <p class="tagline">Voice calls over wifi</p>
+      <p class="tagline">Voice calls, anywhere</p>
     </header>
 
     <div class="divider"></div>
@@ -346,7 +346,7 @@
         </div>
         <p class="empty-title">Waiting for someone to join</p>
         <p class="empty-body">
-          Open this link on another phone or computer on the same wifi
+          Share this link with anyone — works across the internet
         </p>
         <span class="empty-link" id="shareLink">https://100.127.41.62:3000</span>
       </div>
@@ -442,7 +442,7 @@
     }
 
     // ── fill the share link with the actual URL ─────
-    $('shareLink').textContent = 'https://' + location.hostname + ':' + location.port;
+    $('shareLink').textContent = location.origin;
 
     // ── state ───────────────────────────────────────
     const myName       = getDeviceName();
@@ -479,7 +479,7 @@
     if (!window.isSecureContext) {
       setStatus('Needs HTTPS', 'orange');
       $('noPeers').querySelector('.empty-title').textContent = 'Use HTTPS to access mic';
-      $('shareLink').textContent = 'https://' + location.hostname + ':' + location.port;
+      $('shareLink').textContent = location.origin;
     } else {
 
       const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -563,7 +563,12 @@
 
       // ── rtc ───────────────────────────────────────
       function createPC(peerId) {
-        const p = new RTCPeerConnection({ iceServers: [] });
+        const p = new RTCPeerConnection({
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+          ]
+        });
         p.ontrack = e => { $('remoteAudio').srcObject = e.streams[0]; };
         p.onicecandidate = e => {
           if (e.candidate) send({ type:'candidate', to: peerId, candidate: e.candidate });

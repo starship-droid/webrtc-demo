@@ -1,4 +1,5 @@
 const express         = require("express");
+const http            = require("http");
 const https           = require("https");
 const WebSocket       = require("ws");
 const { execSync }    = require("child_process");
@@ -7,7 +8,9 @@ const os              = require("os");
 const path            = require("path");
 const crypto          = require("crypto");
 
-// ── TLS cert via OpenSSL ──────────────────────────────────────────────────────
+const isProd = process.env.NODE_ENV === "production" || !!process.env.RENDER;
+
+// ── TLS cert via OpenSSL (local dev only) ─────────────────────────────────────
 function generateCert() {
   const localIPs = Object.values(os.networkInterfaces()).flat()
     .filter(n => n.family === "IPv4")
@@ -49,12 +52,20 @@ function generateCert() {
   return { key, cert };
 }
 
-const pems = generateCert();
-
 // ── App ───────────────────────────────────────────────────────────────────────
-const app    = express();
-const server = https.createServer({ key: pems.key, cert: pems.cert }, app);
-const wss    = new WebSocket.Server({ server });
+const app = express();
+let server;
+
+if (isProd) {
+  // Production: plain HTTP — Render's reverse proxy provides HTTPS + WSS
+  server = http.createServer(app);
+} else {
+  // Local dev: self-signed HTTPS so getUserMedia works
+  const pems = generateCert();
+  server = https.createServer({ key: pems.key, cert: pems.cert }, app);
+}
+
+const wss = new WebSocket.Server({ server });
 
 app.use(express.static("public"));
 
@@ -102,18 +113,22 @@ wss.on("connection", ws => {
 const PREFERRED_PORT = parseInt(process.env.PORT) || 3000;
 
 function printBanner(port) {
-  const networkIPs = Object.values(os.networkInterfaces()).flat()
-    .filter(n => n.family === "IPv4" && !n.internal)
-    .map(n => n.address);
   const line = "─".repeat(50);
   console.log(line);
-  console.log("  WebRTC prototype");
+  console.log("  WebRTC prototype" + (isProd ? " (production)" : " (local dev)"));
   console.log(line);
-  console.log(`  Local   →  https://localhost:${port}`);
-  networkIPs.forEach(ip => console.log(`  Network →  https://${ip}:${port}`));
-  console.log(line);
-  console.log("  ⚠  Open the URL in each browser/device and accept");
-  console.log("     the self-signed cert warning before calling.");
+  if (isProd) {
+    console.log(`  Listening on port ${port}`);
+  } else {
+    const networkIPs = Object.values(os.networkInterfaces()).flat()
+      .filter(n => n.family === "IPv4" && !n.internal)
+      .map(n => n.address);
+    console.log(`  Local   →  https://localhost:${port}`);
+    networkIPs.forEach(ip => console.log(`  Network →  https://${ip}:${port}`));
+    console.log(line);
+    console.log("  ⚠  Open the URL in each browser/device and accept");
+    console.log("     the self-signed cert warning before calling.");
+  }
   console.log(line);
 }
 
