@@ -1,4 +1,5 @@
 # walkie
+Live Demo: https://webrtc-demo-srh6.onrender.com/
 
 Peer-to-peer voice calls in the browser using WebRTC, with a lightweight WebSocket signaling server.
 
@@ -30,8 +31,6 @@ The dev server generates a self-signed TLS certificate on the fly (required for 
 To call between devices on the same network, open the **Network** URL shown in the terminal on each device.
 
 ## Deploying to Render
-
-<!-- TODO: fill in live site URL -->
 
 The included `render.yaml` defines a free-tier web service. Push to a connected repo and Render handles the rest — HTTPS and WSS are provided by Render's reverse proxy.
 
